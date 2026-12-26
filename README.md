@@ -16,7 +16,13 @@ you:
 It runs fully offline with zero dependencies. Your resume never leaves your
 machine — no uploads, no tracking, no account.
 
-## Quick start
+## Try it now
+
+**Live demo:** https://zedsofttech.github.io/2027/ — paste your resume and
+a job description, get your score instantly. It runs entirely in your
+browser; nothing is uploaded.
+
+## Quick start (CLI)
 
 ```bash
 python3 ats_checker.py resume.txt job_description.txt

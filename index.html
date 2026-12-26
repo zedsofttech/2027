@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027 — CareerZed ATS Checker</title>
+<style>
+  :root { --teal:#0d9488; --navy:#0f2040; --bg:#f6f8fa; }
+  * { box-sizing:border-box; }
+  body { font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+         margin:0; background:var(--bg); color:#1c2733; }
+  header { background:var(--navy); color:#fff; padding:28px 20px; text-align:center; }
+  header h1 { margin:0 0 6px; font-size:1.7rem; }
+  header p { margin:0; opacity:.85; }
+  main { max-width:980px; margin:0 auto; padding:20px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:720px){ .grid{grid-template-columns:1fr;} }
+  label { font-weight:600; display:block; margin-bottom:6px; }
+  textarea { width:100%; height:220px; padding:12px; border:1px solid #cbd5e1;
+             border-radius:10px; font:inherit; resize:vertical; }
+  button { background:var(--teal); color:#fff; border:0; border-radius:10px;
+           padding:14px 28px; font-size:1rem; font-weight:700; cursor:pointer;
+           display:block; margin:20px auto; }
+  button:hover { filter:brightness(1.08); }
+  #result { background:#fff; border:1px solid #e2e8f0; border-radius:12px;
+            padding:20px; display:none; }
+  .score { font-size:2.4rem; font-weight:800; color:var(--teal); }
+  .chip { display:inline-block; padding:3px 10px; border-radius:999px;
+          margin:3px; font-size:.88rem; }
+  .ok { background:#ccfbf1; } .miss { background:#fee2e2; }
+  footer { text-align:center; padding:24px; color:#64748b; font-size:.9rem; }
+  a { color:var(--teal); }
+</style>
+</head>
+<body>
+<header>
+  <h1>2027 — CareerZed ATS Checker</h1>
+  <p>New year, new CV. Free resume keyword check — runs 100% in your browser.
+     Your resume is never uploaded.</p>
+</header>
+<main>
+  <div class="grid">
+    <div>
+      <label for="resume">Your resume (paste text)</label>
+      <textarea id="resume" placeholder="Paste your resume text here..."></textarea>
+    </div>
+    <div>
+      <label for="jd">Job description (paste text)</label>
+      <textarea id="jd" placeholder="Paste the job description here..."></textarea>
+    </div>
+  </div>
+  <button id="check">Check my score</button>
+  <section id="result" aria-live="polite"></section>
+</main>
+<footer>
+  Open source (MIT) by <a href="https://www.instagram.com/careerzed">CareerZed</a>
+  · <a href="https://github.com/zedsofttech/2027">GitHub</a>
+</footer>
+<script>
+const STOP = new Set(("the and for with you your our are will have has this that from they them then than into over under about across within using used use work working team teams role job candidate candidates experience years year skills skill ability strong good excellent knowledge including etc per all any can who what when where how why not but also more most other such should would could must may might shall responsibilities requirements qualifications preferred required looking seeking join help build building need needs want wants ideal plus bonus").split(" "));
+const PHRASES = ["machine learning","deep learning","data analysis","data science","project management","customer service","social media","digital marketing","content writing","web development","mobile development","ui ux","user experience","user interface","rest api","version control","unit testing","test automation","cloud computing","problem solving","communication skills","time management","team leadership","business development","search engine optimization","pay per click","email marketing","graphic design","video editing","human resources"];
+const norm = t => t.toLowerCase().replace(/[^a-z0-9+#. ]+/g, " ");
+function keywords(text, top=40){
+  const n = norm(text), counts = new Map();
+  for (const p of PHRASES){
+    const c = n.split(p).length - 1;
+    if (c) counts.set(p, c*3);
+  }
+  for (const tok of n.match(/[a-z][a-z0-9+#.]*[a-z0-9+#]|[a-z]/g) || []){
+    const t = tok.replace(/^\.+|\.+$/g, "");
+    if (t.length < 3 || STOP.has(t)) continue;
+    counts.set(t, (counts.get(t)||0) + 1);
+  }
+  return [...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,top).map(e=>e[0]);
+}
+document.getElementById("check").addEventListener("click", () => {
+  const resume = document.getElementById("resume").value;
+  const jd = document.getElementById("jd").value;
+  const box = document.getElementById("result");
+  if (!resume.trim() || !jd.trim()){
+    box.style.display = "block";
+    box.innerHTML = "<p>Please paste both your resume and the job description.</p>";
+    return;
+  }
+  const kws = keywords(jd);
+  const rn = norm(resume);
+  const rt = new Set(rn.match(/[a-z][a-z0-9+#.]*[a-z0-9+#]|[a-z]/g) || []);
+  const matched = [], missing = [];
+  for (const k of kws) (k.includes(" ") ? rn.includes(k) : rt.has(k)) ? matched.push(k) : missing.push(k);
+  const score = kws.length ? Math.round(100*matched.length/kws.length) : 0;
+  const chips = (arr, cls) => arr.map(k=>`<span class="chip ${cls}">${k}</span>`).join("") || "<em>none</em>";
+  box.style.display = "block";
+  box.innerHTML = `<div class="score">${score}/100</div>
+    <p>Matched ${matched.length} of ${kws.length} keywords.</p>
+    <h3>Matched</h3><p>${chips(matched,"ok")}</p>
+    <h3>Missing — add only skills you genuinely have</h3><p>${chips(missing,"miss")}</p>
+    <p>Tip: mirror the job description's exact wording for skills you truly
+       have, and quantify results with numbers.</p>`;
+});
+</script>
+</body>
+</html>
